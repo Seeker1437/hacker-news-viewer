@@ -31,7 +31,7 @@ The two halves still run alone when that is useful: `npm start` in `web/`, and t
 ## Test it
 
 ```bash
-cd api && dotnet test                  # 413 tests in two projects
+cd api && dotnet test                  # 423 tests in two projects
 cd web && npm test -- --watch=false    # 258 tests
 cd web && npm run test:e2e             # 26 browser tests
 ```
@@ -40,7 +40,7 @@ Run `dotnet test` from `api/`, where `global.json` selects the test runner. No s
 
 | Where | What it holds |
 | --- | --- |
-| `api/tests/HackerNews.Api.Tests` | 342 unit tests: the Hacker News client, story mapping, search, paging, anchoring and the cache, plus thumbnails (which addresses may be contacted, reading preview tags, size limits, resizing, caching and the concurrency limit). |
+| `api/tests/HackerNews.Api.Tests` | 352 unit tests: the Hacker News client, story mapping, search, paging, anchoring and the cache, plus thumbnails (which addresses may be contacted, reading preview tags, size limits, resizing, caching and the concurrency limit). |
 | `api/tests/HackerNews.Api.IntegrationTests` | 71 integration tests. `LiveUpdatesApiTests` stubs Hacker News' change streams and reads the application's own event stream the way a page does. They run the real ASP.NET Core pipeline in memory, retry policy included, with only the outbound HTTP transport stubbed. `HostingTests` covers start-up validation, OpenAPI, HTTPS and serving the Angular app. `StoryImagesApiTests` covers the thumbnail endpoint, including a story that points at this machine. |
 | `web/src/app/**/*.spec.ts` | 258 Vitest specs, each beside the file it tests. `a11y.spec.ts` runs axe over the page in its list, empty and error states and checks every text colour against WCAG AA contrast on the glass surfaces. It composites each see-through colour over the lightest and darkest things that can sit behind it and tests the worst case. |
 | `web/e2e/*.e2e.ts` | 24 [Playwright](https://playwright.dev/) tests in Chromium against the Angular dev server, with the API stubbed in `e2e/feed.ts`. They cover what jsdom cannot: axe with rendered colour contrast in the light and dark themes (list, new-stories bar, no matches, error), keyboard order and visible focus, one journey through search, paging, reload and Back, and thumbnails that load without moving the text. Playwright starts `npm start` itself, or reuses a dev server already on port 4200. |
@@ -365,7 +365,7 @@ Found by tests or reviews:
 
 ### Validating the output
 
-- **Tests.** 413 .NET tests, 258 Angular specs and 26 browser tests pass. The browser tests run axe over the list, cards, empty, error and new-story states in both themes, and over the open comments.
+- **Tests.** 423 .NET tests, 258 Angular specs and 26 browser tests pass. The browser tests run axe over the list, cards, empty, error and new-story states in both themes, and over the open comments.
 - **Mutation testing** on both sides, described under [Mutation testing](#mutation-testing).
 - **Live checks.** After each change to the API the agent ran it on a spare port against real Hacker News and measured the result: list load times, summaries arriving without a picture request, and a 276-comment story answered from 25 item reads in 0.2 s.
 - **Looking at it.** Layout changes were checked from screenshots at desktop and phone widths, and I ran the app myself between rounds.
