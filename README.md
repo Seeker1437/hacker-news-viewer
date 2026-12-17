@@ -77,7 +77,7 @@ The `publish` job in [`.github/workflows/ci.yml`](.github/workflows/ci.yml) buil
 ./deploy/azure-setup.ps1 -AppName <globally-unique-name> -Repository <owner>/<repo>
 ```
 
-It creates a resource group, a Free (F1) Linux plan and a .NET 10 Web App with HTTPS only. It then creates an Entra application that the workflow signs in as through OpenID Connect, with the Website Contributor role on that one Web App. No password or publish profile is stored. The repository gets three secrets that are ids and not credentials (`AZURE_CLIENT_ID`, `AZURE_TENANT_ID`, `AZURE_SUBSCRIPTION_ID`) and the `AZURE_WEBAPP_NAME` variable. The next push to `main` deploys.
+It is safe to run again, takes `-Location` for when a region has no Free quota, and configures a Web App that already exists when given its name and `-ResourceGroup`. It creates a resource group, a Free (F1) Linux plan and a .NET 10 Web App with HTTPS only. It then creates an Entra application that the workflow signs in as through OpenID Connect, with the Website Contributor role on that one Web App. No password or publish profile is stored. The repository gets three secrets that are ids and not credentials (`AZURE_CLIENT_ID`, `AZURE_TENANT_ID`, `AZURE_SUBSCRIPTION_ID`) and the `AZURE_WEBAPP_NAME` variable. The next push to `main` deploys.
 
 ### By hand
 

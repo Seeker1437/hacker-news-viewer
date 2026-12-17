@@ -9,6 +9,12 @@
     The last step writes the three ids and the app name to the repository, which switches the
     deploy job in .github/workflows/ci.yml on.
 
+    A Web App that already exists, made in the portal for example, is kept and only configured.
+    Pass its name and its resource group.
+
+    It is safe to run again. If Azure answers that the Free plan has no quota in a region, run
+    it again with another -Location. The resource group stays where it was first created.
+
 .EXAMPLE
     ./deploy/azure-setup.ps1 -AppName hn-viewer-demo -Repository octocat/hacker-news-viewer
 #>
@@ -32,9 +38,28 @@ function Invoke-Cli {
 
 $account = Invoke-Cli az account show --output json | ConvertFrom-Json
 
-Invoke-Cli az group create --name $ResourceGroup --location $Location --output none
-Invoke-Cli az appservice plan create --name "$AppName-plan" --resource-group $ResourceGroup --is-linux --sku $Sku --output none
-Invoke-Cli az webapp create --name $AppName --resource-group $ResourceGroup --plan "$AppName-plan" --runtime 'DOTNETCORE:10.0' --https-only true --output none
+if ((Invoke-Cli az group exists --name $ResourceGroup) -ne 'true') {
+    Invoke-Cli az group create --name $ResourceGroup --location $Location --output none
+}
+
+$existing = Invoke-Cli az webapp list --resource-group $ResourceGroup --query "[?name=='$AppName'].name" --output tsv
+if ($existing) {
+    # The runtime name has a "|" in it, which the Windows command shell behind az would read
+    # as a pipe. A file keeps it out of the command line.
+    $runtime = Join-Path ([IO.Path]::GetTempPath()) "$AppName-runtime.json"
+    Set-Content -Path $runtime -Value '{ "linuxFxVersion": "DOTNETCORE|10.0" }' -Encoding ascii
+    try {
+        Invoke-Cli az webapp config set --name $AppName --resource-group $ResourceGroup --generic-configurations "@$runtime" --output none
+    }
+    finally {
+        Remove-Item $runtime -ErrorAction SilentlyContinue
+    }
+    Invoke-Cli az webapp update --name $AppName --resource-group $ResourceGroup --https-only true --output none
+}
+else {
+    Invoke-Cli az appservice plan create --name "$AppName-plan" --resource-group $ResourceGroup --location $Location --is-linux --sku $Sku --output none
+    Invoke-Cli az webapp create --name $AppName --resource-group $ResourceGroup --plan "$AppName-plan" --runtime 'DOTNETCORE:10.0' --https-only true --output none
+}
 
 # App Service ends TLS before the app. This makes the app read the original scheme from the
 # platform's X-Forwarded-Proto header, so it sends its HSTS header.
@@ -45,7 +70,10 @@ if ($Sku -ne 'F1' -and $Sku -ne 'D1') {
 }
 
 $application = Invoke-Cli az ad app create --display-name "$AppName-github-deploy" --output json | ConvertFrom-Json
-$principal = Invoke-Cli az ad sp create --id $application.appId --output json | ConvertFrom-Json
+$principal = Invoke-Cli az ad sp list --filter "appId eq '$($application.appId)'" --output json | ConvertFrom-Json | Select-Object -First 1
+if (-not $principal) {
+    $principal = Invoke-Cli az ad sp create --id $application.appId --output json | ConvertFrom-Json
+}
 
 $scope = "/subscriptions/$($account.id)/resourceGroups/$ResourceGroup/providers/Microsoft.Web/sites/$AppName"
 Invoke-Cli az role assignment create --role 'Website Contributor' --assignee-object-id $principal.id --assignee-principal-type ServicePrincipal --scope $scope --output none
@@ -58,7 +86,10 @@ $credential = Join-Path ([IO.Path]::GetTempPath()) "$AppName-federated-credentia
     audiences = @('api://AzureADTokenExchange')
 } | ConvertTo-Json | Set-Content -Path $credential -Encoding utf8
 try {
-    Invoke-Cli az ad app federated-credential create --id $application.id --parameters $credential --output none
+    $federated = Invoke-Cli az ad app federated-credential list --id $application.id --query "[?name=='github-main'].name" --output tsv
+    if (-not $federated) {
+        Invoke-Cli az ad app federated-credential create --id $application.id --parameters $credential --output none
+    }
 }
 finally {
     Remove-Item $credential -ErrorAction SilentlyContinue
