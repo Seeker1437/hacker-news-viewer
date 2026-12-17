@@ -1,0 +1,13 @@
+<Solution>
+  <Project Path="../web/web.esproj">
+    <Build />
+    <Deploy />
+  </Project>
+  <Folder Name="/src/">
+    <Project Path="src/HackerNews.Api/HackerNews.Api.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/HackerNews.Api.IntegrationTests/HackerNews.Api.IntegrationTests.csproj" />
+    <Project Path="tests/HackerNews.Api.Tests/HackerNews.Api.Tests.csproj" />
+  </Folder>
+</Solution>

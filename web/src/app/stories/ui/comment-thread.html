@@ -1,0 +1,30 @@
+<p class="byline">
+  @if (comment().by; as author) {
+    <span class="author">{{ author }}</span>
+  } @else {
+    <span class="gone">removed</span>
+  }
+  <time [attr.datetime]="comment().time" [attr.title]="posted()">{{ age() }}</time>
+</p>
+@for (paragraph of comment().text; track $index) {
+  <p class="text">{{ paragraph }}</p>
+}
+@if (comment().truncated) {
+  <a class="more" [href]="url()" target="_blank" rel="noopener noreferrer"
+    >Read the rest on Hacker News</a
+  >
+}
+@if (comment().replies.length || comment().moreReplies) {
+  <ul class="replies">
+    @for (reply of comment().replies; track reply.id) {
+      <li><app-comment-thread [comment]="reply" /></li>
+    }
+    @if (comment().moreReplies; as count) {
+      <li>
+        <a class="more" [href]="url()" target="_blank" rel="noopener noreferrer"
+          >{{ count }} more {{ count === 1 ? 'reply' : 'replies' }} on Hacker News</a
+        >
+      </li>
+    }
+  </ul>
+}

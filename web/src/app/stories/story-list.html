@@ -1,0 +1,140 @@
+<div class="bar glass-strong">
+  <div class="segmented feed" role="group" aria-label="Stories">
+    <button
+      type="button"
+      [attr.aria-pressed]="view.feed() === 'newest'"
+      (click)="view.chooseFeed('newest')"
+    >
+      Newest
+    </button>
+    <button
+      type="button"
+      [attr.aria-pressed]="view.feed() === 'top'"
+      (click)="view.chooseFeed('top')"
+    >
+      Top
+    </button>
+  </div>
+
+  <div class="search">
+    <label class="sr-only" for="story-search">Search stories</label>
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <circle cx="11" cy="11" r="7" />
+      <path d="m20 20-3.5-3.5" />
+    </svg>
+    <input
+      #box
+      id="story-search"
+      type="search"
+      autocomplete="off"
+      placeholder="Search story titles"
+      [maxLength]="maxSearchLength"
+      [value]="search()"
+      (input)="search.set(box.value)"
+    />
+  </div>
+
+  <p class="status" role="status" aria-live="polite">{{ status() }}</p>
+
+  <div class="segmented layout" role="group" aria-label="Layout">
+    <button
+      type="button"
+      title="List"
+      [attr.aria-pressed]="preference.layout() === 'list'"
+      (click)="chooseLayout('list')"
+    >
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16" /></svg>
+      <span class="sr-only">List</span>
+    </button>
+    <button
+      type="button"
+      title="Cards"
+      [attr.aria-pressed]="preference.layout() === 'cards'"
+      (click)="chooseLayout('cards')"
+    >
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z" />
+      </svg>
+      <span class="sr-only">Cards</span>
+    </button>
+  </div>
+
+  <div class="newer" aria-live="polite">
+    @if (feed.newerCount(); as count) {
+      <button
+        type="button"
+        (animate.enter)="motion.appear($event.target)"
+        (click)="feed.showNewer()"
+      >
+        Show {{ count }} new {{ count === 1 ? 'story' : 'stories' }}
+      </button>
+    }
+  </div>
+</div>
+
+@if (feed.stories.error()) {
+  <div class="panel glass" role="alert">
+    <p>Couldn’t load stories. The server may be unreachable.</p>
+    <button type="button" (click)="feed.stories.reload()">Retry</button>
+  </div>
+} @else if (feed.latest(); as result) {
+  @if (result.totalCount > 0) {
+    <ol
+      class="stories"
+      [class]="preference.layout()"
+      [start]="firstRank() + 1"
+      [style.counter-reset]="'rank ' + firstRank()"
+      [attr.aria-busy]="feed.stories.isLoading()"
+    >
+      @for (story of feed.items(); track story.id; let index = $index) {
+        <li
+          class="card glass"
+          [class.discussing]="preference.layout() === 'list' && discussed()?.id === story.id"
+          (animate.enter)="motion.enter($event.target)"
+        >
+          <app-story-item
+            [story]="story"
+            [priority]="index < 4"
+            [discussing]="discussed()?.id === story.id"
+            (discuss)="toggleComments(story.id)"
+          />
+          <!-- A row has room to open under itself. A card does not, so it uses the sheet below. -->
+          @if (preference.layout() === 'list' && discussed()?.id === story.id) {
+            <app-story-comments [story]="story" (closed)="toggleComments(null)" />
+          }
+        </li>
+      }
+    </ol>
+    @if (preference.layout() === 'cards' && discussed(); as story) {
+      <app-story-comments sheet [story]="story" (closed)="toggleComments(null)" />
+    }
+    <app-pager
+      class="glass-strong"
+      [page]="view.page()"
+      [totalPages]="result.totalPages"
+      (pageChange)="view.goToPage($event)"
+    />
+  } @else if (view.term()) {
+    <div class="panel glass">
+      <h2>Nothing matches that search</h2>
+      <p>Search looks at story titles only. Try fewer words, or go back to every story.</p>
+      <button type="button" (click)="search.set('')">Clear search</button>
+    </div>
+  } @else {
+    <div class="panel glass">
+      <h2>No stories yet</h2>
+      <p>Hacker News has nothing to show right now. Reload the page to check again.</p>
+    </div>
+  }
+} @else {
+  <!-- The status line above announces loading. These shapes only hold the layout. -->
+  <div class="stories" [class]="preference.layout()" aria-hidden="true">
+    @for (placeholder of placeholders; track placeholder) {
+      <div class="card glass ghost">
+        <div class="ghost-picture"></div>
+        <div class="ghost-line"></div>
+        <div class="ghost-line short"></div>
+      </div>
+    }
+  </div>
+}

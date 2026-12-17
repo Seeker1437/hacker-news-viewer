@@ -1,0 +1,76 @@
+@if (sheet()) {
+  <dialog
+    #dialog
+    class="glass-strong"
+    [attr.aria-label]="'Comments on ' + story().title"
+    (click)="closeFromBackdrop($event, dialog)"
+    (close)="closed.emit()"
+  >
+    <div class="content">
+      <ng-container [ngTemplateOutlet]="content" />
+    </div>
+  </dialog>
+} @else {
+  <section class="content" [attr.aria-label]="'Comments on ' + story().title">
+    <ng-container [ngTemplateOutlet]="content" />
+  </section>
+}
+
+<ng-template #content>
+  <header>
+    <h2>
+      @if (sheet()) {
+        <span class="story">{{ story().title }}</span>
+      }
+      Top comments
+    </h2>
+    <button type="button" class="close" title="Close comments" (click)="closed.emit()">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18" /></svg>
+      <span class="sr-only">Close comments</span>
+    </button>
+  </header>
+
+  <p class="sr-only" role="status">
+    @if (comments.isLoading()) {
+      Loading comments…
+    }
+  </p>
+
+  @if (page(); as result) {
+    @if (result.items.length) {
+      <ul class="threads" [attr.aria-busy]="comments.isLoading()">
+        @for (comment of result.items; track comment.id) {
+          <li><app-comment-thread [comment]="comment" /></li>
+        }
+      </ul>
+    } @else {
+      <p class="note">Nobody has commented yet.</p>
+    }
+  } @else if (comments.error()) {
+    <p class="note" role="alert">
+      Couldn’t load the comments.
+      <button type="button" (click)="comments.reload()">Retry</button>
+    </p>
+  } @else {
+    <div class="ghosts" aria-hidden="true">
+      <div class="ghost-line"></div>
+      <div class="ghost-line short"></div>
+      <div class="ghost-line"></div>
+    </div>
+  }
+
+  <footer>
+    @if (canShowMore()) {
+      <button type="button" [disabled]="comments.isLoading()" (click)="showMore()">
+        Show more comments
+      </button>
+    }
+    <a [href]="discussionUrl()" target="_blank" rel="noopener noreferrer">
+      @if (page(); as result) {
+        All {{ result.total }} {{ result.total === 1 ? 'comment' : 'comments' }} on Hacker News
+      } @else {
+        Open the discussion on Hacker News
+      }
+    </a>
+  </footer>
+</ng-template>

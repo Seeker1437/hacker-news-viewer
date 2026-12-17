@@ -1,0 +1,79 @@
+<div class="thumbnail" [attr.data-tint]="imageUrl() ? null : tint()">
+  @if (imageUrl(); as src) {
+    <!--
+      Two elements, because a picture's priority cannot change once it has started loading,
+      and a story can move up or down the page when the reader changes list.
+    -->
+    @if (priority()) {
+      <img [ngSrc]="src" width="320" height="180" alt="" priority (error)="imageUrl.set(null)" />
+    } @else {
+      <img [ngSrc]="src" width="320" height="180" alt="" (error)="imageUrl.set(null)" />
+    }
+  } @else {
+    <!-- No picture: the site's initial on a small tile of its own, or a speech mark for a discussion. -->
+    <span class="monogram" aria-hidden="true">
+      @if (host()) {
+        {{ monogram() }}
+      } @else {
+        <svg viewBox="0 0 24 24">
+          <path
+            d="M5 5h14a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-7l-5 4v-4H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2z"
+          />
+        </svg>
+      }
+    </span>
+  }
+</div>
+<div class="body">
+  <p class="heading">
+    @if (!host()) {
+      <span class="tag">discussion</span>
+    }
+    <a
+      class="title"
+      [href]="story().url ?? discussionUrl()"
+      target="_blank"
+      rel="noopener noreferrer"
+      >{{ story().title }}</a
+    >
+  </p>
+  @if (story().summary; as summary) {
+    <p class="summary">{{ summary }}</p>
+  }
+  <!-- Always the same five parts in the same order, so the eye finds each in the same place. -->
+  <p class="foot">
+    <span class="host" [attr.data-tint]="tint()">{{ host() ?? 'news.ycombinator.com' }}</span>
+    <span class="author">
+      @if (story().by; as author) {
+        by {{ author }}
+      } @else {
+        <span aria-hidden="true">—</span><span class="sr-only">author unknown</span>
+      }
+    </span>
+    <time [attr.datetime]="story().time" [attr.title]="posted()">{{ age() }}</time>
+    <span class="stats">
+      <span class="stat">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5 4.5 17h15z" /></svg>
+        {{ story().score }}
+        <span class="sr-only">{{ story().score === 1 ? 'point' : 'points' }}</span>
+      </span>
+      <a
+        class="stat comments"
+        [href]="discussionUrl()"
+        target="_blank"
+        rel="noopener noreferrer"
+        title="Show comments"
+        [attr.aria-expanded]="discussing()"
+        (click)="toggleComments($event)"
+      >
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path
+            d="M5 5h14a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-7l-5 4v-4H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2z"
+          />
+        </svg>
+        {{ story().comments }}
+        <span class="sr-only">{{ story().comments === 1 ? 'comment' : 'comments' }}</span>
+      </a>
+    </span>
+  </p>
+</div>

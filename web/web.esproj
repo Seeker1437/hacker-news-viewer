@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.VisualStudio.JavaScript.SDK/1.0.7204101">
+
+  <PropertyGroup>
+    <StartupCommand>npm start</StartupCommand>
+    <!-- A normal build only restores npm packages. The Angular production build runs on publish. -->
+    <ShouldRunBuildScript>false</ShouldRunBuildScript>
+    <!-- Where "npm run build" writes the app. Publish copies this into the API's wwwroot. -->
+    <BuildOutputFolder>$(MSBuildProjectDirectory)\dist\web\browser\</BuildOutputFolder>
+  </PropertyGroup>
+
+</Project>

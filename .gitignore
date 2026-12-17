@@ -1,0 +1,18 @@
+bin/
+obj/
+*.user
+.vs/
+.idea/
+TestResults/
+
+api/src/HackerNews.Api/wwwroot/*
+!api/src/HackerNews.Api/wwwroot/.gitkeep
+
+# Mutation testing output
+StrykerOutput/
+reports/
+.stryker-tmp/
+
+# Local publish output
+publish/
+app.zip

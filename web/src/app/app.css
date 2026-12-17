@@ -1,0 +1,25 @@
+:host {
+  display: block;
+  max-width: 86rem;
+  margin: 0 auto;
+  padding: 0 clamp(1rem, 4vw, 3rem) 2rem;
+}
+
+.masthead {
+  padding: clamp(2rem, 6vw, 4rem) 0 1.5rem;
+}
+
+h1 {
+  margin: 0;
+  font-size: clamp(2.25rem, 5vw, 3.5rem);
+  font-weight: 800;
+  line-height: 1.05;
+  letter-spacing: -0.035em;
+  text-wrap: balance;
+}
+
+/* This sits straight on the colour field, where the muted ink is too weak in the dark theme. */
+p {
+  margin: 0.5rem 0 0;
+  font-size: 1.125rem;
+}

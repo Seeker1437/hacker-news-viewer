@@ -1,0 +1,10 @@
+{
+  "stryker-config": {
+    "solution": "HackerNews.slnx",
+    "test-runner": "mtp",
+    "configuration": "Release",
+    "ignore-methods": ["Log*"],
+    "reporters": ["html", "json", "cleartext", "progress"],
+    "thresholds": { "high": 90, "low": 80, "break": 0 }
+  }
+}

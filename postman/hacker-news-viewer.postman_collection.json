@@ -1,0 +1,868 @@
+{
+  "info": {
+    "name": "Hacker News Viewer",
+    "description": "Requests for the viewer API in this repository, and for the Hacker News (Firebase) API it reads from.\n\nStart the API first (`dotnet run` in `api/src/HackerNews.Api`, or F5 in Visual Studio). It listens on `http://localhost:5080`. Change the `baseUrl` collection variable to point at a deployed copy.\n\nRun \"Newest stories\" first. It stores `anchor` and `storyId`, which later requests use.\n\nThe two \"Streams\" folders hold server-sent event requests. They never finish, so Postman shows events as they arrive until you press Cancel. Leave them out of a collection run.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:5080"
+    },
+    {
+      "key": "hnBaseUrl",
+      "value": "https://hacker-news.firebaseio.com/v0"
+    },
+    {
+      "key": "anchor",
+      "value": ""
+    },
+    {
+      "key": "storyId",
+      "value": "8863"
+    }
+  ],
+  "item": [
+    {
+      "name": "Viewer API",
+      "item": [
+        {
+          "name": "Newest stories",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test('has the page shape', () => pm.expect(body).to.include.keys('items', 'page', 'pageSize', 'totalCount', 'totalPages', 'anchor', 'newerCount'));",
+                  "pm.test('each story has a score, a comment count and a summary field', () => body.items.forEach((story) => pm.expect(story).to.include.keys('id', 'title', 'url', 'by', 'time', 'score', 'comments')));",
+                  "pm.collectionVariables.set('anchor', body.anchor);",
+                  "const linked = body.items.find((story) => story.url);",
+                  "if (linked) { pm.collectionVariables.set('storyId', linked.id); }"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/stories",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "stories"
+              ]
+            },
+            "description": "The first page of 20, newest first. Saves `anchor` (the newest id) and `storyId` (the first story with a link) for later requests."
+          }
+        },
+        {
+          "name": "Top stories (the front page)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "pm.test('has no anchor and counts nothing as newer', () => { const body = pm.response.json(); pm.expect(body.anchor).to.equal(null); pm.expect(body.newerCount).to.equal(0); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/stories?feed=top",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "stories"
+              ],
+              "query": [
+                {
+                  "key": "feed",
+                  "value": "top"
+                }
+              ]
+            },
+            "description": "The front page in Hacker News ranking. It has no anchor and no newer count, because rank moves all the time."
+          }
+        },
+        {
+          "name": "Unknown feed (400)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('400 Bad Request', () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/stories?feed=best",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "stories"
+              ],
+              "query": [
+                {
+                  "key": "feed",
+                  "value": "best"
+                }
+              ]
+            },
+            "description": "Only newest and top exist."
+          }
+        },
+        {
+          "name": "A later page, smaller size",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "pm.test('page 2 of five', () => { const body = pm.response.json(); pm.expect([body.page, body.pageSize]).to.eql([2, 5]); pm.expect(body.items.length).to.be.at.most(5); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/stories?page=2&pageSize=5",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "stories"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "2"
+                },
+                {
+                  "key": "pageSize",
+                  "value": "5"
+                }
+              ]
+            },
+            "description": "`page` starts at 1. `pageSize` is 1 to 100."
+          }
+        },
+        {
+          "name": "Search titles",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "pm.test('every title matches', () => pm.response.json().items.forEach((story) => pm.expect(story.title.toLowerCase()).to.include('show hn')));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/stories?search=show hn",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "stories"
+              ],
+              "query": [
+                {
+                  "key": "search",
+                  "value": "show hn"
+                }
+              ]
+            },
+            "description": "Case-insensitive match on the title. At most 100 characters."
+          }
+        },
+        {
+          "name": "Anchored page (stable paging)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "pm.test('nothing newer than the anchor is listed', () => { const anchor = Number(pm.collectionVariables.get('anchor')); pm.response.json().items.forEach((story) => pm.expect(story.id).to.be.at.most(anchor)); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/stories?page=2&anchor={{anchor}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "stories"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "2"
+                },
+                {
+                  "key": "anchor",
+                  "value": "{{anchor}}"
+                }
+              ]
+            },
+            "description": "Reads the feed as it stood at `anchor`. Stories newer than the anchor are counted in `newerCount`, not listed, so pages do not shift."
+          }
+        },
+        {
+          "name": "Count of newer stories",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "pm.test('reports a count', () => pm.expect(pm.response.json().newerCount).to.be.a('number'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/stories?page=1&pageSize=1&anchor={{anchor}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "stories"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "pageSize",
+                  "value": "1"
+                },
+                {
+                  "key": "anchor",
+                  "value": "{{anchor}}"
+                }
+              ]
+            },
+            "description": "What the page asks after a `newest` event: one story, so only `newerCount` matters."
+          }
+        },
+        {
+          "name": "Invalid page size (400)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('400 Bad Request', () => pm.response.to.have.status(400));",
+                  "pm.test('names the field', () => pm.expect(pm.response.json().errors).to.have.property('PageSize'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/stories?pageSize=0",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "stories"
+              ],
+              "query": [
+                {
+                  "key": "pageSize",
+                  "value": "0"
+                }
+              ]
+            },
+            "description": "Validation failures are RFC 7807 problem details."
+          }
+        },
+        {
+          "name": "Story thumbnail",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('a picture or an honest 404', () => pm.expect(pm.response.code).to.be.oneOf([200, 404]));",
+                  "if (pm.response.code === 200) { pm.test('is WebP', () => pm.expect(pm.response.headers.get('Content-Type')).to.eql('image/webp')); }",
+                  "pm.test('is cacheable', () => pm.expect(pm.response.headers.get('Cache-Control')).to.include('max-age'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/stories/{{storyId}}/image",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "stories",
+                "{{storyId}}",
+                "image"
+              ]
+            },
+            "description": "A 640 by 360 WebP made from the link-preview image of the article, or 404 when the article offers none. Uses `storyId` from \"Newest stories\". Reading the article also teaches the API its description: run \"Newest stories\" again afterwards and that story may have a `summary`."
+          }
+        },
+        {
+          "name": "Thumbnail of a story not in the feed (404)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('404 Not Found', () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/stories/1/image",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "stories",
+                "1",
+                "image"
+              ]
+            },
+            "description": "Only stories on the newest list or the front page have thumbnails."
+          }
+        },
+        {
+          "name": "Top comments of a story",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test('has the page shape', () => pm.expect(body).to.include.keys('storyId', 'total', 'threads', 'items'));",
+                  "pm.test('no more threads than asked for', () => pm.expect(body.items.length).to.be.at.most(5));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/stories/{{storyId}}/comments?threads=5",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "stories",
+                "{{storyId}}",
+                "comments"
+              ],
+              "query": [
+                {
+                  "key": "threads",
+                  "value": "5"
+                }
+              ]
+            },
+            "description": "The first comment threads of a story in Hacker News' own ranking, each with up to two replies per level, three levels deep. Text is plain paragraphs, never HTML. `moreReplies` counts replies that were not read. Uses `storyId` from \"Newest stories\"."
+          }
+        },
+        {
+          "name": "Comments with too many threads (400)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('400 Bad Request', () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/stories/{{storyId}}/comments?threads=31",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "stories",
+                "{{storyId}}",
+                "comments"
+              ],
+              "query": [
+                {
+                  "key": "threads",
+                  "value": "31"
+                }
+              ]
+            },
+            "description": "`threads` is 1 to 30. The rest of a discussion is on Hacker News."
+          }
+        },
+        {
+          "name": "Comments of a story not in the feed (404)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('404 Not Found', () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/stories/1/comments",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "stories",
+                "1",
+                "comments"
+              ]
+            },
+            "description": "Only stories on the newest list or the front page can be read, so the API cannot be used to walk all of Hacker News."
+          }
+        },
+        {
+          "name": "OpenAPI document",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "pm.test('describes the stories endpoint', () => pm.expect(pm.response.json().paths).to.have.property('/api/stories'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/openapi/v1.json",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "openapi",
+                "v1.json"
+              ]
+            },
+            "description": "Served in the Development environment only."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Viewer API: Streams",
+      "description": "Never finish. Press Cancel to stop.",
+      "item": [
+        {
+          "name": "Feed events",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "text/event-stream"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/stories/events",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "stories",
+                "events"
+              ]
+            },
+            "description": "Server-sent events: `newest` when a story arrives, `story` when a score or comment count changes, `summary` when an article description is learned, `ping` on connect and every 30 seconds."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Hacker News (upstream)",
+      "description": "The public API the viewer reads. Documented at https://github.com/HackerNews/API.",
+      "item": [
+        {
+          "name": "Newest story ids",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "pm.test('is a list of ids', () => pm.expect(pm.response.json()).to.be.an('array'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{hnBaseUrl}}/newstories.json?print=pretty",
+              "host": [
+                "{{hnBaseUrl}}"
+              ],
+              "path": [
+                "newstories.json"
+              ],
+              "query": [
+                {
+                  "key": "print",
+                  "value": "pretty"
+                }
+              ]
+            },
+            "description": "Up to 500 ids, newest first. The viewer builds its feed from this."
+          }
+        },
+        {
+          "name": "One item",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "pm.test('has a type', () => pm.expect(pm.response.json().type).to.be.oneOf(['story', 'comment', 'job', 'poll', 'pollopt']));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{hnBaseUrl}}/item/{{storyId}}.json?print=pretty",
+              "host": [
+                "{{hnBaseUrl}}"
+              ],
+              "path": [
+                "item",
+                "{{storyId}}.json"
+              ],
+              "query": [
+                {
+                  "key": "print",
+                  "value": "pretty"
+                }
+              ]
+            },
+            "description": "A story, comment, job, poll or pollopt. Note `type`, `score`, `descendants` (comment count), `kids` and `text`."
+          }
+        },
+        {
+          "name": "Changed items and profiles",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "pm.test('lists items and profiles', () => pm.expect(pm.response.json()).to.include.keys('items', 'profiles'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{hnBaseUrl}}/updates.json?print=pretty",
+              "host": [
+                "{{hnBaseUrl}}"
+              ],
+              "path": [
+                "updates.json"
+              ],
+              "query": [
+                {
+                  "key": "print",
+                  "value": "pretty"
+                }
+              ]
+            },
+            "description": "What changed in the last moments."
+          }
+        },
+        {
+          "name": "Largest item id",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{hnBaseUrl}}/maxitem.json",
+              "host": [
+                "{{hnBaseUrl}}"
+              ],
+              "path": [
+                "maxitem.json"
+              ]
+            },
+            "description": "The id of the most recent item of any type."
+          }
+        },
+        {
+          "name": "Top story ids",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{hnBaseUrl}}/topstories.json",
+              "host": [
+                "{{hnBaseUrl}}"
+              ],
+              "path": [
+                "topstories.json"
+              ]
+            },
+            "description": "The front page, ranked."
+          }
+        },
+        {
+          "name": "Ask HN story ids",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{hnBaseUrl}}/askstories.json",
+              "host": [
+                "{{hnBaseUrl}}"
+              ],
+              "path": [
+                "askstories.json"
+              ]
+            },
+            "description": "Items here still have type \"story\". \"Ask HN\" is a title convention."
+          }
+        },
+        {
+          "name": "Show HN story ids",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{hnBaseUrl}}/showstories.json",
+              "host": [
+                "{{hnBaseUrl}}"
+              ],
+              "path": [
+                "showstories.json"
+              ]
+            },
+            "description": "Items here still have type \"story\"."
+          }
+        },
+        {
+          "name": "Job story ids",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{hnBaseUrl}}/jobstories.json",
+              "host": [
+                "{{hnBaseUrl}}"
+              ],
+              "path": [
+                "jobstories.json"
+              ]
+            },
+            "description": "Items here have type \"job\"."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Hacker News (upstream): Streams",
+      "description": "The same paths as server-sent events, which is what the viewer API follows. Never finish. Press Cancel to stop.",
+      "item": [
+        {
+          "name": "Newest story ids, as changes",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "text/event-stream"
+              }
+            ],
+            "url": {
+              "raw": "{{hnBaseUrl}}/newstories.json",
+              "host": [
+                "{{hnBaseUrl}}"
+              ],
+              "path": [
+                "newstories.json"
+              ]
+            },
+            "description": "One `put` event now and another each time the list changes, with `keep-alive` events in between."
+          }
+        },
+        {
+          "name": "Changed items, as changes",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "text/event-stream"
+              }
+            ],
+            "url": {
+              "raw": "{{hnBaseUrl}}/updates.json",
+              "host": [
+                "{{hnBaseUrl}}"
+              ],
+              "path": [
+                "updates.json"
+              ]
+            },
+            "description": "One `put` event each time a batch of items changes."
+          }
+        }
+      ]
+    }
+  ]
+}

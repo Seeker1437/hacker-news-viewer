@@ -1,0 +1,47 @@
+:host {
+  display: block;
+  min-width: 0;
+}
+
+.byline {
+  display: flex;
+  gap: 0.5rem;
+  align-items: baseline;
+  margin: 0 0 0.25rem;
+  color: var(--muted);
+  font-size: 0.8125rem;
+}
+
+.author {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.gone {
+  font-style: italic;
+}
+
+.text {
+  max-width: 70ch;
+  margin: 0 0 0.5rem;
+  font-size: 0.9375rem;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.more {
+  display: inline-block;
+  color: var(--accent-text);
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+/* A rule down the side shows which comment the replies answer. */
+.replies {
+  display: grid;
+  gap: 0.75rem;
+  margin: 0.5rem 0 0;
+  padding: 0 0 0 0.875rem;
+  list-style: none;
+  border-left: 2px solid color-mix(in oklab, var(--text) 14%, transparent);
+}
