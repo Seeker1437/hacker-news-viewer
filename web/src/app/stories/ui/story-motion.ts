@@ -30,7 +30,14 @@ export class StoryMotion {
   /** Something small that has just appeared, such as the offer of new stories. */
   appear(element: Element) {
     if (allowed()) {
-      gsap.from(element, { opacity: 0, scale: 0.94, duration: 0.3, ease: EASE, clearProps: 'all' });
+      gsap.from(element, {
+        opacity: 0,
+        scale: 0.94,
+        duration: 0.3,
+        ease: EASE,
+        clearProps: 'all',
+        lazy: false,
+      });
     }
   }
 
@@ -56,6 +63,8 @@ function rise(stories: Element[]) {
     ease: EASE,
     // The whole group takes about the same time however many there are.
     stagger: { amount: Math.min(0.25, seen.length * 0.03) },
+    // GSAP would otherwise put the first write off until its next frame.
+    lazy: false,
     clearProps: 'all',
   });
 }

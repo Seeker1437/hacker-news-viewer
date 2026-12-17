@@ -27,6 +27,8 @@ describe('StoryMotion', () => {
   it('starts an arriving story unseen, then removes everything it set', async () => {
     const motion = preferring(false);
     const element = story();
+    // A story usually arrives between two animation frames, where GSAP delays its writes.
+    gsap.ticker.frame += 1;
 
     motion.enter(element);
     await Promise.resolve();
