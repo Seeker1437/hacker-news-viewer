@@ -70,6 +70,12 @@ if ($Sku -ne 'F1' -and $Sku -ne 'D1') {
 }
 
 $application = Invoke-Cli az ad app create --display-name "$AppName-github-deploy" --output json | ConvertFrom-Json
+
+# An application of this name that was here before must be one this script made: it signs in
+# only through GitHub, so it never has a password or a certificate.
+if (@($application.passwordCredentials).Count + @($application.keyCredentials).Count -gt 0) {
+    throw "The application '$($application.displayName)' has a password or certificate. Remove it, or use another -AppName."
+}
 $principal = Invoke-Cli az ad sp list --filter "appId eq '$($application.appId)'" --output json | ConvertFrom-Json | Select-Object -First 1
 if (-not $principal) {
     $principal = Invoke-Cli az ad sp create --id $application.appId --output json | ConvertFrom-Json
@@ -78,16 +84,25 @@ if (-not $principal) {
 $scope = "/subscriptions/$($account.id)/resourceGroups/$ResourceGroup/providers/Microsoft.Web/sites/$AppName"
 Invoke-Cli az role assignment create --role 'Website Contributor' --assignee-object-id $principal.id --assignee-principal-type ServicePrincipal --scope $scope --output none
 
+# GitHub decides how a repository names itself when it signs in. Newer repositories add
+# their numeric ids, so the name is asked for here and not built from -Repository.
+$subject = Invoke-Cli gh api "repos/$Repository/actions/oidc/customization/sub" --jq '.sub_claim_prefix // empty'
+if (-not $subject) { $subject = "repo:$Repository" }
+
 $credential = Join-Path ([IO.Path]::GetTempPath()) "$AppName-federated-credential.json"
 @{
     name      = 'github-main'
     issuer    = 'https://token.actions.githubusercontent.com'
-    subject   = "repo:${Repository}:ref:refs/heads/main"
+    subject   = "${subject}:ref:refs/heads/main"
     audiences = @('api://AzureADTokenExchange')
 } | ConvertTo-Json | Set-Content -Path $credential -Encoding utf8
 try {
     $federated = Invoke-Cli az ad app federated-credential list --id $application.id --query "[?name=='github-main'].name" --output tsv
-    if (-not $federated) {
+    if ($federated) {
+        # Rewritten each time, so a run for another repository does not leave the old one trusted.
+        Invoke-Cli az ad app federated-credential update --id $application.id --federated-credential-id github-main --parameters $credential --output none
+    }
+    else {
         Invoke-Cli az ad app federated-credential create --id $application.id --parameters $credential --output none
     }
 }
