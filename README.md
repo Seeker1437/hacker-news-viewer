@@ -2,6 +2,10 @@
 
 A small Angular app that lists the newest Hacker News stories with search and paging, backed by an ASP.NET Core API that caches the [Hacker News API](https://github.com/HackerNews/API).
 
+**Live:** https://nt-hn-code-challenge-bbfag2fngkbxbzea.westus3-01.azurewebsites.net
+
+It runs on a Free Azure Web App, which sleeps when idle, so the first visit can take up to a minute.
+
 The challenge brief this answers is in [ASSIGNMENT.md](ASSIGNMENT.md).
 
 ```
@@ -372,7 +376,9 @@ Found by tests or reviews:
 - **Two reviews by a second model**, below.
 - **Documentation lookups.** For Angular 22, `HybridCache` and server-sent events the agent read current documentation instead of relying on what it remembered.
 
-Not verified: the app has not been deployed to Azure and the setup script has not been run against a real subscription, the motion has only been seen in a headless browser, and nobody has yet watched a live comment arrive in the open comments view.
+The deployed site was checked from outside after the first GitHub Actions deploy: the page, both feeds with search and paging, input validation, comments, thumbnails resized on Linux, the live stream, the HTTPS redirect and the HSTS header.
+
+Not verified: the motion has only been seen in a headless browser, and nobody has yet watched a live comment arrive in the open comments view.
 
 ### What the first review changed
 
